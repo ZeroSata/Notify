@@ -1,6 +1,11 @@
 package dev.notify.app.ui
 
 import android.os.Bundle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.notify.app.data.NotifyDb
+import java.time.LocalDate
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -27,7 +32,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val db = NotifyDb.get(this)
+        val snapshots = db.invalidationTracker.createFlow("Goal", "Schedule", "Entry", "Event")
+            .map { db.store().read() }.flowOn(Dispatchers.IO)
+        val days = flow {
+            while (true) {
+                emit(LocalDate.now().toEpochDay())
+                delay(15000)
+            }
+        }
         setContent {
+            val state by snapshots.collectAsStateWithLifecycle(null)
+            val day by days.collectAsStateWithLifecycle(LocalDate.now().toEpochDay())
+            val write: Write = { operation ->
+                db.queryExecutor.execute { operation(db.store()) }
+            }
             var theme by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
             var accent by remember { mutableIntStateOf(prefs.getInt("accent", 0)) }
             val night = theme == 2 || theme == 0 && isSystemInDarkTheme()
@@ -52,7 +71,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }) { padding ->
-                    key(tab, settings) {
+                    key(tab, settings, day) {
                         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (settings) {
@@ -64,7 +83,10 @@ class MainActivity : ComponentActivity() {
                                     accent = it
                                     prefs.edit().putInt("accent", it).apply()
                                 }
-                            } else Text(listOf("На сегодня целей нет", "Пока нет целей", "Событий нет", "Нет данных")[tab])
+                            } else state?.let { data ->
+                                if (tab == 2) Text("Событий нет")
+                                else Goals(tab, data.histories, day, write)
+                            }
                         }
                     }
                 }
