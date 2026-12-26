@@ -67,20 +67,20 @@ class DeviceTest {
         val theme = prefs.getInt("theme", 0)
         val accent = prefs.getInt("accent", 0)
         try {
-            ui.onNodeWithText("Настройки").performClick()
+            ui.onNodeWithContentDescription("Настройки").performClick()
             for ((i, mode) in listOf("Светлая", "Тёмная").withIndex()) {
                 ui.onNodeWithText(mode, substring = true).performScrollTo().performClick()
-                ui.onNodeWithText("✓ $mode").assertIsDisplayed()
+                ui.onNodeWithText("$mode").performScrollTo().assertIsSelected().assertIsDisplayed()
                 for ((j, color) in listOf("Серый", "Зелёный", "Синий", "Красный", "Жёлтый").withIndex()) {
                     ui.onNodeWithText(color, substring = true).performScrollTo().performClick()
-                    ui.onNodeWithText("✓ $color").assertIsDisplayed()
+                    ui.onNodeWithText("$color").performScrollTo().assertIsSelected().assertIsDisplayed()
                     assertEquals(i + 1, prefs.getInt("theme", 0))
                     assertEquals(j, prefs.getInt("accent", 0))
                 }
             }
             ui.activityRule.scenario.recreate()
-            ui.onNodeWithText("✓ Тёмная").performScrollTo().assertIsDisplayed()
-            ui.onNodeWithText("✓ Жёлтый").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Тёмная").performScrollTo().assertIsSelected().assertIsDisplayed()
+            ui.onNodeWithText("Жёлтый").performScrollTo().assertIsSelected().assertIsDisplayed()
         } finally {
             prefs.edit().putInt("theme", theme).putInt("accent", accent).commit()
         }
@@ -102,6 +102,9 @@ class DeviceTest {
             box.assertIsOn().performClick()
             ui.waitUntil(5000) { store.entries().none { it.goal == id } }
             box.assertIsOff()
+            ui.onNodeWithText("Статистика").performClick()
+            ui.onNodeWithText(title).assertExists()
+            ui.onAllNodesWithText("Серия", substring = true, useUnmergedTree = true).onFirst().assertExists()
         } finally {
             val sql = db.openHelper.writableDatabase
             sql.execSQL("DELETE FROM Entry WHERE goal = ?", arrayOf(id))
@@ -112,17 +115,17 @@ class DeviceTest {
 
     @Test fun navigationAndEditor() {
         ui.onNodeWithText("Цели").performClick()
-        ui.onNodeWithText("+ Новая цель").performClick()
+        ui.onNode(hasText("Новая цель") or hasContentDescription("Новая цель")).performClick()
         ui.onNodeWithText("До воскресенья").performClick()
-        ui.onNodeWithText("Минуты").performClick()
+        ui.onNodeWithText("Минуты").performScrollTo().performClick()
         ui.onNodeWithText("Минут").assertExists()
         ui.onNodeWithText("Отмена").performClick()
         ui.onNodeWithText("Календарь").performClick()
-        ui.onNodeWithText("+ Событие").performScrollTo().performClick()
+        ui.onNodeWithText("Событие").performScrollTo().performClick()
         ui.onNodeWithText("Сохранить").assertIsNotEnabled()
         ui.onNodeWithText("Отмена").performClick()
         ui.onNodeWithText("Статистика").performClick()
-        ui.onNodeWithText("Настройки").performClick()
+        ui.onNodeWithContentDescription("Настройки").performClick()
         ui.onNodeWithText("Тема").assertIsDisplayed()
         ui.onNodeWithText("Акцент").assertIsDisplayed()
         ui.onNodeWithText("Готово").performClick()

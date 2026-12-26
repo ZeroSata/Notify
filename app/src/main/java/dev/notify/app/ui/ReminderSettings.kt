@@ -38,8 +38,7 @@ fun ReminderSettings() {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
         }
     }
-    HorizontalDivider()
-    Text("Доставка напоминаний", style = MaterialTheme.typography.titleMedium)
+    var help by remember { mutableStateOf(false) }
     TextButton(onClick = {
         open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
     }) { Text(if (enabled) "Уведомления включены" else "Разрешить уведомления") }
@@ -58,14 +57,30 @@ fun ReminderSettings() {
                 Alarms.refresh(context)
             })
         }
-        Text("Если телефон задерживает уведомления, включите этот режим. Android покажет следующий сигнал как будильник. Расход батареи может вырасти.",
-            style = MaterialTheme.typography.bodySmall)
     }
-    Text("Если после перезагрузки напоминания не приходят, проверьте автозапуск и фоновую работу Notify в настройках телефона.")
+    TextButton(onClick = { help = !help }) {
+        Text("Если напоминания задерживаются")
+        Symbol(if (help) Mark.Up else Mark.Down, size = 18)
+    }
+    if (help) {
+        Hint("Разрешите фоновую работу и автозапуск Notify в настройках телефона. На realme проверьте также раздел «Приложения → Автозапуск».")
+        Hint("Системный будильник показывает ближайший сигнал в Android и может увеличить расход батареи.")
+    }
     TextButton(onClick = { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)) }) {
         Text("Настройки приложения")
     }
-    Button(enabled = enabled, onClick = {
+}
+
+@Composable
+fun TestReminder() {
+    val context = LocalContext.current
+    val manager = context.getSystemService(NotificationManager::class.java)
+    var enabled by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        enabled = manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+    Button(enabled = enabled, shape = MaterialTheme.shapes.small, onClick = {
         Alarms.test(context)
         Toast.makeText(context, "Сверните Notify и подождите 45 секунд", Toast.LENGTH_LONG).show()
     }) { Text("Проверить через 45 секунд") }
