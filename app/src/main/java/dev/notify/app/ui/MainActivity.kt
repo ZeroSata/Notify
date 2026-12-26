@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 BackHandler(settings || tab != 0) { if (settings) settings = false else tab = 0 }
+                state?.let { AnnualPrompt(it.events, day, write) }
                 Scaffold(topBar = {
                     TopAppBar(title = { Text(if (settings) "Настройки" else tabs[tab]) }, actions = {
                         TextButton(onClick = { settings = !settings }) { Text(if (settings) "Готово" else "Настройки") }
@@ -104,7 +105,7 @@ class MainActivity : ComponentActivity() {
                                     requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
                                 }) { Text("Разрешить уведомления") }
                             } else state?.let { data ->
-                                if (tab == 2) Text("Событий нет")
+                                if (tab == 2) CalendarPage(data.events, day, write)
                                 else Goals(tab, data.histories, day, write)
                             }
                         }
