@@ -34,6 +34,14 @@ class GoalsTest {
         assertTrue(h.canSkip(mon + 7))
     }
 
+    @Test fun undoTodayAndOffDays() {
+        val rules = listOf(daily.copy(step = 2))
+        val records = listOf(entry(0), entry(2))
+        assertEquals(2, History(goal, rules, records).streak(mon + 2))
+        assertEquals(1, History(goal, rules, records.take(1)).streak(mon + 2))
+        assertEquals(0, History(goal, rules, records.take(1)).streak(mon + 3))
+    }
+
     @Test fun weeklyUndoAndSunday() {
         val g = goal.copy(weekly = true, minutes = 30)
         val records = listOf(entry(0, 10), entry(0, 20))

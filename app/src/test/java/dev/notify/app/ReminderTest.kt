@@ -32,6 +32,19 @@ class ReminderTest {
             assertEquals(at(30), h.next(at(5), Quiet(), zone))
         }
     }
+    @Test fun overnightDeferralRespectsPeriod() {
+        val late = g.copy(first = 1380)
+        val quiet = Quiet(1320, 420)
+        assertNull(History(late, rules, emptyList()).next(at(20), quiet, zone))
+        val h = History(late.copy(weekly = true), rules, emptyList())
+        assertEquals(at(31), h.next(at(20), quiet, zone))
+        assertNull(h.next(at(31), quiet, zone))
+    }
+    @Test fun eventAcrossDaylightSavingChange() {
+        val event = LocalDate.parse("2026-03-30")
+        val times = eventTimes(event.toEpochDay(), zone)
+        assertEquals(71L * 3600000, times.last() - times.first())
+    }
     @Test fun saturdayEvent() {
         assertEquals(listOf(at(9 - 72), at(9)), eventTimes(day, zone))
     }

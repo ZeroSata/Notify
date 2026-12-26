@@ -1,6 +1,7 @@
 package dev.notify.app.notifications
 
 import android.Manifest
+import androidx.core.content.edit
 import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
@@ -43,7 +44,11 @@ object Alarms {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone).toEpochDay()
         val quiet = c.quiet()
-        val from = if (due in 1..now) maxOf(due - 1, instantAt(today, 0, zone) - 1) else now
+        // Opening the app while Android delays an alarm must not discard the pending slot.
+        val state = c.getSharedPreferences("alarm", Context.MODE_PRIVATE)
+        val scheduled = state.getLong("next", 0)
+        val pendingTime = if (due == 0L || due == scheduled) scheduled else 0L
+        val from = if (pendingTime in 1..now) maxOf(pendingTime - 1, instantAt(today, 0, zone) - 1) else now
         val notices = mutableListOf<Notice>()
         for (h in data.histories) {
             val tag = "goal-${h.goal.id}"
@@ -72,6 +77,7 @@ object Alarms {
         val pending = PendingIntent.getBroadcast(c, 0, intent, FLAGS)
         if (next == null) alarm.cancel(pending)
         else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
+        state.edit { putLong("next", next ?: 0L) }
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) return
         for (notice in notices.filter { it.at <= now }) {
