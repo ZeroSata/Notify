@@ -31,6 +31,11 @@ private val light = listOf(0xFF49525C, 0xFF126644, 0xFF2058AE, 0xFFA42B37, 0xFF7
 private val dark = listOf(0xFFC6CFD9, 0xFF7EDBAD, 0xFFA5C8FF, 0xFFFFADB3, 0xFFFFD65B)
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        Alarms.refresh(this)
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +45,7 @@ class MainActivity : ComponentActivity() {
             prefs.edit { putBoolean("asked", true) }
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        Alarms.refresh(this)
+
         val db = NotifyDb.get(this)
         val snapshots = db.invalidationTracker.createFlow("Goal", "Schedule", "Entry", "Event")
             .map { db.store().read() }.flowOn(Dispatchers.IO)
@@ -110,9 +115,7 @@ class MainActivity : ComponentActivity() {
                                 Text("Одинаковое время отключает тихие часы")
                                 TimeButton("С", quiet.start) { updateHours(it, quiet.end) }
                                 TimeButton("До", quiet.end) { updateHours(quiet.start, it) }
-                                if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = {
-                                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
-                                }) { Text("Разрешить уведомления") }
+                                ReminderSettings()
                             } else state?.let { data ->
                                 if (tab == 2) CalendarPage(data.events, day, write)
                                 else Goals(tab, data.histories, day, write)
