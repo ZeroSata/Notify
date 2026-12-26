@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="202" viewBox="0 0 1040 202" role="img" aria-labelledby="title">
+  <title id="title">Notify</title>
+  <rect width="1040" height="202" rx="26" fill="#171b20"/>
+  <rect x="54" y="52" width="98" height="98" rx="23" fill="#374451"/>
+  <rect x="76" y="74" width="54" height="54" rx="9" fill="#f3f5f7"/>
+  <path d="M89 101l10 10 18-21" fill="none" stroke="#374451" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <text x="179" y="126" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="76" letter-spacing="-2" fill="#f3f5f7">Notify</text>
+  <g fill="#c6cfd9">
+    <circle cx="578" cy="101" r="20"/><circle cx="642" cy="101" r="20"/><circle cx="770" cy="101" r="20"/>
+  </g>
+  <g stroke="#171b20" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M569 101l6 6 12-13M633 101l6 6 12-13M761 101l6 6 12-13"/>
+  </g>
+  <g fill="none" stroke-width="2.5">
+    <circle cx="706" cy="101" r="19" stroke="#83919f"/>
+    <path d="M699 101h14" stroke="#83919f" stroke-linecap="round"/>
+    <circle cx="834" cy="101" r="19" stroke="#c6cfd9"/>
+    <circle cx="898" cy="101" r="19" stroke="#424c57"/>
+    <circle cx="962" cy="101" r="19" stroke="#424c57"/>
+  </g>
+  <circle cx="834" cy="101" r="5" fill="#c6cfd9"/>
+</svg>
