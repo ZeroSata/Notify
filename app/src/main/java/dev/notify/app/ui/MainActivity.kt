@@ -1,6 +1,8 @@
 package dev.notify.app.ui
 
 import android.os.Bundle
+import android.os.Build
+import dev.notify.app.notifications.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.notify.app.data.NotifyDb
 import java.time.LocalDate
@@ -32,6 +34,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.contains("asked")) {
+            prefs.edit().putBoolean("asked", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        Alarms.refresh(this)
         val db = NotifyDb.get(this)
         val snapshots = db.invalidationTracker.createFlow("Goal", "Schedule", "Entry", "Event")
             .map { db.store().read() }.flowOn(Dispatchers.IO)
@@ -45,7 +52,7 @@ class MainActivity : ComponentActivity() {
             val state by snapshots.collectAsStateWithLifecycle(null)
             val day by days.collectAsStateWithLifecycle(LocalDate.now().toEpochDay())
             val write: Write = { operation ->
-                db.queryExecutor.execute { operation(db.store()) }
+                Alarms.refresh(this, change = operation)
             }
             var theme by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
             var accent by remember { mutableIntStateOf(prefs.getInt("accent", 0)) }
@@ -83,6 +90,19 @@ class MainActivity : ComponentActivity() {
                                     accent = it
                                     prefs.edit().putInt("accent", it).apply()
                                 }
+                                var quiet by remember { mutableStateOf(quiet()) }
+                                fun updateHours(start: Int, end: Int) {
+                                    prefs.edit().putInt("from", start).putInt("until", end).apply()
+                                    quiet = quiet()
+                                    Alarms.refresh(this@MainActivity)
+                                }
+                                Text("Тихие часы для целей", style = MaterialTheme.typography.titleMedium)
+                                Text("Одинаковое время отключает тихие часы")
+                                TimeButton("С", quiet.start) { updateHours(it, quiet.end) }
+                                TimeButton("До", quiet.end) { updateHours(quiet.start, it) }
+                                if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = {
+                                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+                                }) { Text("Разрешить уведомления") }
                             } else state?.let { data ->
                                 if (tab == 2) Text("Событий нет")
                                 else Goals(tab, data.histories, day, write)

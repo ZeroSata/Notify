@@ -9,7 +9,10 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import dev.notify.app.data.Store
 import dev.notify.app.domain.*
-import java.time.LocalDate
+import java.time.*
+import androidx.compose.ui.platform.LocalContext
+import dev.notify.app.notifications.quiet
+import kotlinx.coroutines.delay
 
 typealias Write = (Store.() -> Unit) -> Unit
 
@@ -60,6 +63,17 @@ private fun GoalCard(h: History, day: Long, stats: Boolean, write: Write, edit: 
             if (g.minutes > 0 && (active || g.weekly)) {
                 LinearProgressIndicator(progress = { progress.toFloat() / g.minutes }, modifier = Modifier.fillMaxWidth())
                 Text("$progress из ${g.minutes} мин")
+            }
+            if (!stats && g.first >= 0) {
+                val now by produceState(System.currentTimeMillis()) {
+                    while (true) { delay(30000); value = System.currentTimeMillis() }
+                }
+                val zone = ZoneId.systemDefault()
+                h.next(now, LocalContext.current.quiet(), zone)?.let {
+                    val time = Instant.ofEpochMilli(it).atZone(zone)
+                    val date = if (time.toLocalDate().toEpochDay() == day) "" else "${time.toLocalDate()} "
+                    Text("Напоминание · $date${time.toLocalTime()}")
+                }
             }
             if (stats && !g.weekly) {
                 val counts = h.days(day).groupingBy { h.status(it, day) }.eachCount()
