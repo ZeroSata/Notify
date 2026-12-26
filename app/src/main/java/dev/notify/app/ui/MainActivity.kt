@@ -1,6 +1,8 @@
 package dev.notify.app.ui
 
 import android.os.Bundle
+import androidx.core.content.edit
+import androidx.core.view.WindowCompat
 import android.os.Build
 import dev.notify.app.notifications.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +37,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 33 && !prefs.contains("asked")) {
-            prefs.edit().putBoolean("asked", true).apply()
+            prefs.edit { putBoolean("asked", true) }
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         Alarms.refresh(this)
@@ -57,11 +59,17 @@ class MainActivity : ComponentActivity() {
             var theme by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
             var accent by remember { mutableIntStateOf(prefs.getInt("accent", 0)) }
             val night = theme == 2 || theme == 0 && isSystemInDarkTheme()
+            SideEffect {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !night
+                bars.isAppearanceLightNavigationBars = !night
+            }
             val primary = Color((if (night) dark else light)[accent])
             val scheme = if (night) darkColorScheme(background = Color(0xFF121416), surface = Color(0xFF191B1D))
                 else lightColorScheme(background = Color(0xFFF5F6F7), surface = Color.White)
             MaterialTheme(colorScheme = scheme.copy(primary = primary, onPrimary = if (night) Color.Black else Color.White,
-                secondaryContainer = primary.copy(alpha = .16f), onSecondaryContainer = primary)) {
+                secondaryContainer = primary.copy(alpha = .16f), onSecondaryContainer = primary,
+                surfaceContainer = scheme.background, surfaceContainerLow = scheme.surface)) {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 BackHandler(settings || tab != 0) { if (settings) settings = false else tab = 0 }
@@ -74,6 +82,7 @@ class MainActivity : ComponentActivity() {
                     if (!settings) NavigationBar {
                         tabs.forEachIndexed { index, label ->
                             NavigationBarItem(tab == index, { tab = index },
+                                colors = NavigationBarItemDefaults.colors(selectedTextColor = primary),
                                 icon = { Text(listOf("✓", "◎", "▦", "▥")[index], style = MaterialTheme.typography.titleLarge) },
                                 label = { Text(label, maxLines = 1) })
                         }
@@ -85,15 +94,15 @@ class MainActivity : ComponentActivity() {
                             if (settings) {
                                 Choices("Тема", listOf("Как на телефоне", "Светлая", "Тёмная"), theme) {
                                     theme = it
-                                    prefs.edit().putInt("theme", it).apply()
+                                    prefs.edit { putInt("theme", it) }
                                 }
                                 Choices("Акцент", colors, accent) {
                                     accent = it
-                                    prefs.edit().putInt("accent", it).apply()
+                                    prefs.edit { putInt("accent", it) }
                                 }
                                 var quiet by remember { mutableStateOf(quiet()) }
                                 fun updateHours(start: Int, end: Int) {
-                                    prefs.edit().putInt("from", start).putInt("until", end).apply()
+                                    prefs.edit { putInt("from", start).putInt("until", end) }
                                     quiet = quiet()
                                     Alarms.refresh(this@MainActivity)
                                 }
